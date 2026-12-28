@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,7 +7,8 @@ public class MoveCam : MonoBehaviour
     private CharacterController controller;
     private Transform cam;
     [SerializeField] private float speed = 1f;
-    [SerializeField] private SlimeMove _slimeMove;
+    private SlimeMove carried;
+    [SerializeField] private SlimeSpawner spawner;
 
     private void Awake()
     {
@@ -25,7 +27,21 @@ public class MoveCam : MonoBehaviour
 
         if (Keyboard.current.eKey.wasPressedThisFrame)
         {
-            _slimeMove.PickUp();
+            if (carried != null)
+            {
+                carried.PickUp();
+                carried = null;
+            }
+            else if (Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, 4f) && hit.collider.TryGetComponent(out SlimeMove slime))
+            {
+                slime.PickUp();
+                carried = slime;
+            }
+        }
+
+        if (Keyboard.current.qKey.wasPressedThisFrame)
+        {
+            spawner.SpawnSlime();
         }
 
         Vector3 move = cam.forward * direction.z + cam.right * direction.x;

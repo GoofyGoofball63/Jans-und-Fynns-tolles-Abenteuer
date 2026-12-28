@@ -5,7 +5,6 @@ public class SlimeMove : MonoBehaviour
     private Collider col;
     private Rigidbody rb;
     [SerializeField] private float speed = 4f;
-    [SerializeField] private float pickUpRange = 3f;
     private Vector3 direction = new Vector3();
     private int count = 0;
     private SlimeJiggle jiggle;
@@ -61,7 +60,6 @@ public class SlimeMove : MonoBehaviour
     public void PickUp()
     {
         float distance = Vector3.Distance(cam.position, transform.position);
-        if (distance > pickUpRange) return;
 
         if (IsPickedUp == false)
         {

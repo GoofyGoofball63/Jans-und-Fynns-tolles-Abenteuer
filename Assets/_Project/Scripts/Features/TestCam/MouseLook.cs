@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 public class MouseLook : MonoBehaviour
 {
-    [SerializeField] private float sensitivity = 0.2f;
+    [SerializeField] private float sensitivity = 0.1f;
     private float yaw;
     private float pitch;
 
