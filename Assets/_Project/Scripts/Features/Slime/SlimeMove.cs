@@ -10,6 +10,7 @@ public class SlimeMove : MonoBehaviour
     private void Awake()
     {
         jiggle = GetComponent<SlimeJiggle>();
+        NewDirection();
     }
     private void FixedUpdate()
     {
