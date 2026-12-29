@@ -15,8 +15,9 @@ Ein schlankes, genre-neutrales Grundgerüst für ein neues Unity-Projekt mit zwe
 
 - Startet Claude Code im Repository-Root.
 - Haltet Aufgaben klein und benennt das betroffene System.
-- Für neue Features: `/implement-feature`
+- Für neue Features: `/implement-feature <Beschreibung>` (prüft den Code, legt den Branch an und schreibt den Umsetzungsplan nach `Documentation/FEATURES/`; umgesetzt wird nach Freigabe)
 - Für Reviews: `/review-code`
+- Für Review mit Fehlerbehebung, Aufräumen und Kommentieren: `/polish-code [Pfade]`
 - Nach strukturellen Änderungen: `/update-documentation`
 - Nutzt `/context` zur Kontrolle der Kontextbelegung und `/compact` mit einem konkreten Fokus, wenn eine Session lang wird.
 - Verwendet neue Sessions für klar getrennte Aufgaben; nutzt Git Branches/Worktrees für parallele Arbeit.

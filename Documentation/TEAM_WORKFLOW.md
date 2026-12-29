@@ -2,7 +2,8 @@
 
 ## Branching
 - `main` should remain in a working, reviewable state.
-- Use short-lived branches: `feature/<short-name>`, `fix/<short-name>`, `chore/<short-name>`.
+- Use short-lived branches named with Conventional Commit types: `feat/<short-name>`, `fix/<short-name>`, `chore/<short-name>`.
+- Start new branches from the latest `origin/main` unless agreed otherwise.
 - Avoid two people editing the same scene, prefab, or serialized asset simultaneously.
 - Commit Unity `.meta` files together with their assets.
 
