@@ -32,6 +32,7 @@ Unity-generated project configuration. Changes can affect every developer; revie
 - `PROJECT.md`: confirmed game/product facts.
 - `ARCHITECTURE.md`: current technical boundaries and principles.
 - `CODE_STANDARDS.md`: coding conventions and review expectations.
+- `PULL_REQUESTS.md`: title, description and merging of pull requests. The template is `.github/pull_request_template.md`.
 - `SYSTEMS/`: details for individual implemented systems.
 - `DECISIONS/`: accepted/rejected architecture decisions.
 - `TEMPLATES/`: reusable documentation templates.
