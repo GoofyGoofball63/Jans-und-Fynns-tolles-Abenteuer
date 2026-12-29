@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8726477566282666322}
   - component: {fileID: 7304315146238454895}
   - component: {fileID: 6868637455423335654}
+  - component: {fileID: 5847491901801437112}
   m_Layer: 0
   m_Name: SlimeWorld
   m_TagString: Untagged
@@ -70,6 +71,23 @@ MonoBehaviour:
   _launchDroplets: 6
   _touchDroplets: 5
   _drips: 2.5
+--- !u!114 &5847491901801437112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 540040894103809855}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8a1f3ff46a408e42866578f99567a86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Slimes.SlimeAudio
+  _sounds: {fileID: 11400000, guid: 9204f9dbf2e570746931d698110832bb, type: 2}
+  _volume: 0.7
+  _pitchVariation: 0.08
+  _voices: 12
+  _range: 14
 --- !u!1 &913265805509450566
 GameObject:
   m_ObjectHideFlags: 0
