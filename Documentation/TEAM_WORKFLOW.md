@@ -15,9 +15,7 @@ Every task should state:
 4. Constraints and files/assets known to be involved.
 
 ## Pull requests
-- Explain behavior and why the change is needed.
-- Include screenshots/video for visible changes where useful.
-- State Unity version and tests/checks performed.
+- Follow `PULL_REQUESTS.md` for title, description, checklist and merging. `/create-pull-request` does it for you.
 - Review serialized asset and ProjectSettings changes carefully.
 
 ## Unity collaboration
