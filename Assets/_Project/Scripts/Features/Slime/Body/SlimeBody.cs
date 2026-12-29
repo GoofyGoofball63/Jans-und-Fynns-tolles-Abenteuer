@@ -165,6 +165,9 @@ namespace Slimes
         internal bool PassesPlayers { get; private set; }
         internal MeshRenderer Renderer { get; private set; }
 
+        /// <summary>Bookkeeping of <see cref="SlimeEffects"/>.</summary>
+        internal SlimeFilmMark FilmMark;
+
         internal Vector3 GroundVelocity
         {
             get
