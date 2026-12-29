@@ -45,4 +45,4 @@ Unity-generated project configuration. Changes can affect every developer; revie
 ## Known important entry points
 - Bootstrap/startup: TBD
 - Main gameplay scene: TBD
-- Test entry points: TBD
+- Test entry points: `Assets/_Project/Tests/Editor/`, run with **Window > General > Test Runner > EditMode**
