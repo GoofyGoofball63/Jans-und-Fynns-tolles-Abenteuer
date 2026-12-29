@@ -38,5 +38,6 @@
 
 ## Task discipline
 - For non-trivial work, inspect first and provide a short plan before editing.
+- Create every pull request according to `Documentation/PULL_REQUESTS.md`.
 - Ask before destructive changes, broad refactors, dependency additions, or architectural decisions.
 - If a requirement is ambiguous but low-risk, state a reasonable assumption; otherwise ask one focused question.

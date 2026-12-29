@@ -18,6 +18,7 @@ Ein schlankes, genre-neutrales Grundgerüst für ein neues Unity-Projekt mit zwe
 - Für neue Features: `/implement-feature <Beschreibung>` (prüft den Code, legt den Branch an und schreibt den Umsetzungsplan nach `Documentation/FEATURES/`; umgesetzt wird nach Freigabe)
 - Für Reviews: `/review-code`
 - Für Review mit Fehlerbehebung, Aufräumen und Kommentieren: `/polish-code [Pfade]`
+- Für Pull Requests: `/create-pull-request` (pusht den Branch und füllt Titel und Vorlage nach `Documentation/PULL_REQUESTS.md` aus)
 - Nach strukturellen Änderungen: `/update-documentation`
 - Nutzt `/context` zur Kontrolle der Kontextbelegung und `/compact` mit einem konkreten Fokus, wenn eine Session lang wird.
 - Verwendet neue Sessions für klar getrennte Aufgaben; nutzt Git Branches/Worktrees für parallele Arbeit.
