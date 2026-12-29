@@ -18,7 +18,7 @@ Es gibt zwei Arten von Slimes auf derselben Grundlage:
 3. Am Kind `SlimeFilm` unter „Surfaces“ die Bodenmeshes eintragen, die schmutzig werden sollen. Mesh und Collider müssen auf demselben Objekt liegen.
 4. Eigenschaften am `SlimeBody` einstellen. Die Größe folgt aus dem Volumen, nicht aus der Skalierung des Transforms.
 
-Demoszenen (`Assets/_Project/Demo/Slime/`):
+Demoszenen (`Assets/_Project/Demo/Slime/`, nur auf dem Branch `demo/slimes`):
 
 | Szene | Zweck |
 |---|---|
@@ -133,7 +133,7 @@ Die Stufe hängt von der Entfernung zur Kamera ab. Zusätzlich begrenzt „Max C
 
 ## Demo und main
 
-`Assets/_Project/Demo/` darf beim Merge nach `main` komplett wegbleiben: Demo-Spieler, Mengentests, Licht-Rig, Hintergrund, Stationen und Testoberflächen. Das Spiel benutzt nichts daraus.
+Der dauerhafte Branch `demo/slimes` enthält zusätzlich `Assets/_Project/Demo/`: Demo-Spieler, Mengentests, Licht-Rig, Hintergrund, Stationen und Testoberflächen. Er wird nicht nach `main` gemergt, das Spiel benutzt nichts daraus.
 
 ## Tests and verification
 
