@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ffd96139b14af54283d16d2b4ea3f00, type: 3}
+  m_Name: SlimeSounds
+  m_EditorClassIdentifier: Assembly-CSharp::Slimes.SlimeSoundSet
+  _pitch: 1
+  _volume: 1
+  _land:
+  - {fileID: 8300000, guid: b37583db5e9f425469ac1cae077065c4, type: 3}
+  - {fileID: 8300000, guid: 7bcb6cdde4f0f2c40bd5b4489d60c986, type: 3}
+  - {fileID: 8300000, guid: bd35c0df2765b584399049922cb1d6ec, type: 3}
+  - {fileID: 8300000, guid: a5ec88bdc5de16a4ea4211038e7005cb, type: 3}
+  _bump:
+  - {fileID: 8300000, guid: e43049fc636fc654ab13f7285cb4de5b, type: 3}
+  - {fileID: 8300000, guid: 09af42f8bd8ef1045a187040da69971c, type: 3}
+  - {fileID: 8300000, guid: 60edc5a207072c34685f8805788367ac, type: 3}
+  _jump:
+  - {fileID: 8300000, guid: 6f1ae93bd704f77429093d3d95b0db8d, type: 3}
+  - {fileID: 8300000, guid: e9c6b075305f74b40ba6574720b4598d, type: 3}
+  - {fileID: 8300000, guid: 2c5c5aa755daeff4983356302bc66f50, type: 3}
+  _squeeze:
+  - {fileID: 8300000, guid: 1de1fcc17859edd46a71b6a8e6fb4a3d, type: 3}
+  - {fileID: 8300000, guid: de8778c335ac98e42a97949e55ed851b, type: 3}
+  _tear:
+  - {fileID: 8300000, guid: b31f17fe244398746b4feb1836f48386, type: 3}
+  - {fileID: 8300000, guid: dad8436eea0c9b14493f3dd83ca35e10, type: 3}
+  _poke:
+  - {fileID: 8300000, guid: a038caa00b0103743a385e9391434e88, type: 3}
+  - {fileID: 8300000, guid: 8bbfb0a7545324940b248769ee3e75f8, type: 3}
+  - {fileID: 8300000, guid: 86841230369ed9843ad23ae552afbd57, type: 3}
+  _tip:
+  - {fileID: 8300000, guid: b2ae519d271975c458d2b165cb8fcd54, type: 3}
+  - {fileID: 8300000, guid: b164934cb2ee83f45932c735765c3f63, type: 3}
+  _grab:
+  - {fileID: 8300000, guid: be9cfcd2faa26114d899859872f3c859, type: 3}
+  - {fileID: 8300000, guid: 18a481593b90c0549b3300fbf27d6018, type: 3}
+  _release:
+  - {fileID: 8300000, guid: cdda52ec68532ee4b9898841809ecf13, type: 3}
+  - {fileID: 8300000, guid: 3b47c9971acd71a42a89db4959061443, type: 3}
