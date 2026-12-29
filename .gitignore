@@ -11,8 +11,8 @@
 # IDEs
 .vs/
 .idea/
-.vscode/*
-!.vscode/extensions.json
+.vscode/
+.vsconfig
 *.csproj
 *.sln
 *.slnx

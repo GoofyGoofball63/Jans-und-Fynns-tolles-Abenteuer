@@ -2,20 +2,23 @@
 
 This is a map of responsibilities, not a file-by-file inventory. Update it when folders or ownership change materially.
 
+Folders marked *(when needed)* do not exist yet. Create them together with their first file; do not commit empty folders or `.gitkeep` placeholders.
+
 ## Unity project
 
 ### `Assets/_Project/`
 All first-party game assets and scripts.
 
-- `Scripts/Core/`: small shared primitives used by multiple features.
+- `Scripts/Core/` *(when needed)*: small shared primitives used by multiple features.
 - `Scripts/Features/`: gameplay systems grouped by feature.
-- `Scripts/UI/`: presentation and UI-specific behavior.
-- `Scripts/Shared/`: only genuinely cross-feature shared code; avoid using this as a dumping ground.
+- `Scripts/UI/` *(when needed)*: presentation and UI-specific behavior.
+- `Scripts/Shared/` *(when needed)*: only genuinely cross-feature shared code; avoid using this as a dumping ground.
 - `Art/`, `Audio/`, `Materials/`, `Prefabs/`, `Scenes/`: project assets.
 - `Settings/`: project-owned configuration assets.
+- `Demo/`: demo scenes with their own scripts and assets. The game must not depend on it, and it can be left out of `main`.
 - `Tests/`: test assets and test-related code if not separated into assemblies.
 
-### `Assets/ThirdParty/`
+### `Assets/ThirdParty/` *(when needed)*
 Third-party assets. Do not modify vendor files unless explicitly required.
 
 ### `Packages/`
