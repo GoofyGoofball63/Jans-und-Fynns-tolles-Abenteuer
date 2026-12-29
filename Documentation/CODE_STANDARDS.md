@@ -31,7 +31,7 @@
 - Pool objects only when profiling or a clear high-frequency use case justifies it.
 
 ## Documentation
-- Add XML docs to public APIs when they are part of a reusable contract or are otherwise non-obvious.
+- Every method in first-party C# code has an English XML `<summary>`, including private methods, Unity messages, and tests. Overrides may use `<inheritdoc/>`. It explains purpose, side effects, or edge cases instead of repeating the name.
 - Explain non-obvious invariants, lifecycle assumptions, and side effects.
 - System docs describe purpose, ownership, public entry points, dependencies, lifecycle, and tests.
 
