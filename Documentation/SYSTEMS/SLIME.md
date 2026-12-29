@@ -137,7 +137,16 @@ Der dauerhafte Branch `demo/slimes` enthält zusätzlich `Assets/_Project/Demo/`
 
 ## Tests and verification
 
-EditMode-Tests: `Tests/Editor/SlimeJiggleSolverTests.cs` und `SlimeMixtureTests.cs`.
+Alle Tests liegen in `Tests/Editor/` und laufen unter **Window > General > Test Runner > EditMode**, zusammen in unter einer Minute. Vor jedem Pull Request ausführen.
+
+| Datei | Prüft |
+|---|---|
+| `SlimePropertiesTests`, `SlimeMixtureTests`, `SlimeJiggleSolverTests` | Reine Rechenlogik ohne Szene |
+| `SlimeAssetTests` | Prefabs, Shader, Sounds, Formen und gespeicherte Meshes: nichts fehlt, nichts ist veraltet |
+| `SlimeBodyTests`, `SlimeWorldTests`, `SlimeEdgeCaseTests` | Fallen, Kleben, Verschmelzen, Reißen, Tragen, Sonderfälle |
+| `SlimeHandTests`, `LivingSlimeTests`, `SlimeEffectsTests` | Hand, lebende Slimes, Film, Tropfen und Ton |
+
+Tests mit Physik erben von `SlimeSceneTest`. Die Basisklasse startet den Play Mode und rechnet genau einen Physikschritt pro Bild, damit die Ergebnisse nicht vom Rechner abhängen. Ob etwas gut aussieht, klingt oder sich gut anfühlt, prüfen die Tests nicht; dafür gibt es die Demo.
 
 Gemessen im Windows-Build bei 1920 × 1080 auf Ryzen 5 3600 und RX 5600 XT, normale Slimes, Verschmelzen aus. „Gedrängt“ heißt: alle werden auf einen Punkt gezogen.
 
