@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 008fef5fda498564ebea3c0e154131f8, type: 3}
+  m_Name: SlimeShape_Cube
+  m_EditorClassIdentifier: Assembly-CSharp::Slimes.SlimeShape
+  _high: {fileID: 4300000, guid: 36bae5832e725004c8fe3877c0697379, type: 2}
+  _medium: {fileID: 4300000, guid: ce473cbf5979f5a45b5a1f7aa97d2e23, type: 2}
+  _low: {fileID: 4300000, guid: fd7409e2bdd04514b961840ec4aff9c6, type: 2}
+  _minimal: {fileID: 4300000, guid: 5e6046b9760cb8242b9b68b9e59bd71c, type: 2}
+  _tips: []
+  _tipRadius: 0.075
+  _tipBase: 0.85
+  _bodyTop: 0.91
+  _levelTop: 0.38
