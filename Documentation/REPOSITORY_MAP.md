@@ -15,7 +15,7 @@ All first-party game assets and scripts.
 - `Scripts/Shared/` *(when needed)*: only genuinely cross-feature shared code; avoid using this as a dumping ground.
 - `Art/`, `Audio/`, `Materials/`, `Prefabs/`, `Scenes/`: project assets.
 - `Settings/`: project-owned configuration assets.
-- `Demo/`: demo scenes with their own scripts and assets. The game must not depend on it, and it can be left out of `main`.
+- `Demo/`: demo scenes with their own scripts and assets. Exists only on `demo/` branches, see `TEAM_WORKFLOW.md`. The game must not depend on it.
 - `Tests/`: test assets and test-related code if not separated into assemblies.
 
 ### `Assets/ThirdParty/` *(when needed)*
