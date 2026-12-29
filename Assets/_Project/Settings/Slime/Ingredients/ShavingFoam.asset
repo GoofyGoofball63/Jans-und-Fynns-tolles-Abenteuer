@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 171a7474ac7c7514086e4c33ed259c7e, type: 3}
+  m_Name: ShavingFoam
+  m_EditorClassIdentifier: Assembly-CSharp::Slimes.SlimeIngredient
+  _volume: 0.4
+  _influence: 1
+  _firmness: 0.1
+  _stickiness: 0.6
+  _clarity: 0.05
+  _color: {r: 0.91764706, g: 0.95686275, b: 0.96862745, a: 1}
+  _colorStrength: 1
