@@ -54,6 +54,8 @@ namespace Slimes
         [SerializeField] private SlimePalette _palette = SlimePalette.FromColor(SlimeProperties.Default.Color);
         [Tooltip("Sticks to other slimes and becomes one with them. Living slimes never do.")]
         [SerializeField] private bool _merges = true;
+        [Tooltip("Optional. Replaces the usual sounds for this kind of slime.")]
+        [SerializeField] private SlimeSoundSet _sounds;
 
         private SlimeWorld _world;
         private MeshFilter _filter;
@@ -72,6 +74,7 @@ namespace Slimes
         public SlimeProperties Properties => _properties;
         public SlimePalette Palette => _usePalette ? _palette : SlimePalette.FromColor(_properties.Color);
         public SlimeShape Shape => _shape;
+        public SlimeSoundSet Sounds => _sounds;
         public SlimeWorld World => _world;
         public Rigidbody Rigidbody { get; private set; }
 
@@ -297,6 +300,12 @@ namespace Slimes
             {
                 _world.Refresh(this);
             }
+        }
+
+        /// <summary>Gives this slime its own sounds. Null uses those of the scene again.</summary>
+        public void SetSounds(SlimeSoundSet sounds)
+        {
+            _sounds = sounds;
         }
 
         /// <summary>Moves the slime without treating the jump as motion.</summary>
