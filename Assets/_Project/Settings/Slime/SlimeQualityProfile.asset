@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0208f10c6ddd24340b30340aa6ccc3d3, type: 3}
+  m_Name: SlimeQualityProfile
+  m_EditorClassIdentifier: Assembly-CSharp::Slimes.SlimeQualityProfile
+  _high:
+    _material: {fileID: 2100000, guid: 47cf9125bcaf9cc4fbdf28cb276302b3, type: 2}
+    _simulationRate: 120
+    _frameInterval: 1
+    _surfaceDetail: 1
+    _castShadows: 1
+    _maxDistance: 9
+    _maxCount: 60
+  _medium:
+    _material: {fileID: 2100000, guid: 33b83a362352cc14bb558000e283a8d0, type: 2}
+    _simulationRate: 90
+    _frameInterval: 1
+    _surfaceDetail: 1
+    _castShadows: 1
+    _maxDistance: 20
+    _maxCount: 200
+  _low:
+    _material: {fileID: 2100000, guid: 606f2a5bc5da9ec47b77ca347ee743b3, type: 2}
+    _simulationRate: 60
+    _frameInterval: 2
+    _surfaceDetail: 0
+    _castShadows: 1
+    _maxDistance: 45
+    _maxCount: 450
+  _minimal:
+    _material: {fileID: 2100000, guid: 606f2a5bc5da9ec47b77ca347ee743b3, type: 2}
+    _simulationRate: 60
+    _frameInterval: 3
+    _surfaceDetail: 0
+    _castShadows: 0
+    _maxDistance: 0
+    _maxCount: 0
