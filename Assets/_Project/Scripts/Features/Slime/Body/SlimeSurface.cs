@@ -21,10 +21,13 @@ namespace Slimes
         [SerializeField] private float _speed;
         [Tooltip("How fast the belt starts and stops, in m/s per second.")]
         [SerializeField, Min(0.1f)] private float _acceleration = 4f;
+        [Tooltip("Optional. A film of its own that this belt carries along. The belt has to be set there, too.")]
+        [SerializeField] private SlimeFilm _film;
 
         public float Grip => _grip;
         public float Bounce => _bounce;
         public bool KeepsFilm => _keepsFilm;
+        public SlimeFilm Film => _film;
 
         /// <summary>Speed the belt is heading for. 0 stops it.</summary>
         public float TargetSpeed
