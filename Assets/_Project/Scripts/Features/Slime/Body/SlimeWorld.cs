@@ -23,6 +23,12 @@ namespace Slimes
         // Queries only see a CharacterController from its step height upwards. Low slimes have to look further to find feet.
         private const float FeetGap = 0.25f;
         private const float ObstacleReach = 1.2f;
+        private const int MaxContacts = 256;
+        // Slimes per step that may feel the shape of the ground or search concave meshes. In a crowd they take turns.
+        private const int MaxGroundSearches = 48;
+        private const int MaxConcaveSearches = 64;
+        private const float GroundSearchHeight = 0.45f;
+        private const float GroundSearchDepth = 0.4f;
         // High quality carries the better models this much further and allows this many more of them.
         private const float HighReach = 2f;
         private const int HighCount = 2;
@@ -31,6 +37,8 @@ namespace Slimes
         // From this number on, awake slimes take turns as well.
         private const int LargeCrowd = 1000;
         private const float GroundTolerance = 0.05f;
+        private const float RestingTolerance = 0.3f;
+        private const float RestingSpeed = 0.1f;
         private const float MinGroundSlope = 0.4f;
         private const float RisingSpeed = 0.6f;
         private const float LandingSquash = 0.32f;
@@ -64,6 +72,7 @@ namespace Slimes
         private readonly List<SlimeBody> _held = new List<SlimeBody>();
         private readonly List<Collider> _players = new List<Collider>();
         private readonly List<SlimeImpact> _impacts = new List<SlimeImpact>();
+        private readonly List<SlimeContact> _contacts = new List<SlimeContact>();
         private readonly List<Merge> _merges = new List<Merge>();
         private readonly List<Merge> _mergeRequests = new List<Merge>();
         private readonly Plane[] _planes = new Plane[6];
@@ -80,6 +89,9 @@ namespace Slimes
         private NativeArray<SlimeInstance> _instances;
         private NativeArray<RaycastCommand> _rays;
         private NativeArray<RaycastHit> _rayHits;
+        private NativeArray<RaycastCommand> _groundRays;
+        private NativeArray<RaycastHit> _groundHits;
+        private NativeArray<int> _groundSlimes;
         private NativeArray<OverlapSphereCommand> _overlaps;
         private NativeArray<ColliderHit> _overlapHits;
         private NativeArray<int> _queried;
@@ -95,6 +107,9 @@ namespace Slimes
         private int _capacity;
         private int _nextId = 1;
         private int _step;
+        private int _nextGroundSearch;
+        private int _concaveSearches;
+        private int _concaveTurns = 1;
 
         /// <summary>One slime flowing into another.</summary>
         private struct Merge
@@ -109,6 +124,10 @@ namespace Slimes
 
         public IReadOnlyList<SlimeBody> Bodies => _bodies;
         public int Count => _bodies.Count;
+
+        /// <summary>Colliders of everyone registered with <see cref="AddPlayer"/>.</summary>
+        public IReadOnlyList<Collider> Players => _players;
+
         public SlimeTuning Tuning => _tuning;
         public LayerMask Obstacles => _obstacles;
 
@@ -238,6 +257,7 @@ namespace Slimes
 
             GatherBodies(count, deltaTime);
             FindSurroundings(count);
+            FeelGround(count);
             JobHandle grid = ScheduleGrid(count);
             new SlimeForceJob
             {
@@ -619,6 +639,8 @@ namespace Slimes
             JobHandle overlaps = OverlapSphereCommand.ScheduleBatch(_overlaps.GetSubArray(0, asked),
                 _overlapHits.GetSubArray(0, asked * MaxOverlaps), 32, MaxOverlaps);
             JobHandle.CombineDependencies(rays, overlaps).Complete();
+            _concaveTurns = 1 + _concaveSearches / MaxConcaveSearches;
+            _concaveSearches = 0;
 
             for (var i = 0; i < asked; i++)
             {
@@ -634,13 +656,98 @@ namespace Slimes
         /// <summary>Decides from the ray hit whether the slime stands, and reads speed, grip and bounce of the surface.</summary>
         private static void FindGround(SlimeBody body, ref SlimeCore core, in RaycastHit hit)
         {
-            float reach = (SlimeBody.RestCenterHeight + GroundTolerance) * core.Scale + 0.02f;
-            core.Grounded = hit.normal.y > MinGroundSlope && !body.Ignores(hit.collider) && hit.distance <= reach && core.Velocity.y < RisingSpeed;
+            // The core may rest on both sides of a gap or on a branch, with the ground in the middle a little deeper.
+            bool rests = math.lengthsq(core.Velocity) < RestingSpeed * RestingSpeed && math.lengthsq(core.PreviousVelocity) < RestingSpeed * RestingSpeed;
+            float reach = (SlimeBody.RestCenterHeight + (rests ? RestingTolerance : GroundTolerance)) * core.Scale + 0.02f;
+            core.Grounded = hit.normal.y > (rests ? 0.05f : MinGroundSlope) && !body.Ignores(hit.collider) && hit.distance <= reach && core.Velocity.y < RisingSpeed;
             body.StandOn(core.Grounded ? hit.collider : null);
             SlimeSurface surface = body.Surface;
             core.GroundVelocity = body.GroundVelocity;
             core.GroundGrip = surface != null ? surface.Grip : 1f;
             core.GroundBounce = surface != null ? surface.Bounce : 1f;
+        }
+
+        /// <summary>What slimes have touched since the list was last cleared. Whoever reads it has to clear it.</summary>
+        internal List<SlimeContact> Contacts => _contacts;
+
+        /// <summary>Remembers a touched surface, unless nobody reads the list.</summary>
+        private void AddContact(SlimeBody body, Collider other, Vector3 point, Vector3 normal, float speed)
+        {
+            if (_contacts.Count < MaxContacts)
+            {
+                _contacts.Add(new SlimeContact { Body = body, Other = other, Point = point, Normal = normal, Speed = Mathf.Max(speed, 0f) });
+            }
+        }
+
+        /// <summary>
+        /// Measures the shape of the ground below visible slimes that have moved, so their foot can follow it.
+        /// A few at a time; those that were left out come first in the next step.
+        /// </summary>
+        private void FeelGround(int count)
+        {
+            var parameters = new QueryParameters(_obstacles, false, QueryTriggerInteraction.Ignore);
+            var asked = 0;
+            int first = _nextGroundSearch % count;
+            for (var n = 0; n < count && asked < MaxGroundSearches; n++)
+            {
+                int index = (first + n) % count;
+                _nextGroundSearch = index + 1;
+                SlimeCore core = _cores[index];
+                SlimeVisual visual = _visuals[index];
+                bool stands = core.Grounded && !core.Held;
+                if (!stands || !visual.Visible)
+                {
+                    if (visual.GroundKnown)
+                    {
+                        visual.GroundKnown = false;
+                        _visuals[index] = visual;
+                    }
+
+                    continue;
+                }
+
+                quaternion rotation = _bodies[index].Rigidbody.rotation;
+                float3 forward = math.mul(rotation, new float3(0f, 0f, 1f));
+                if (visual.GroundKnown && math.distance(visual.GroundPosition, core.Position) < 0.02f * core.Scale && math.dot(forward, visual.GroundForward) > 0.997f)
+                {
+                    continue;
+                }
+
+                visual.GroundPosition = core.Position;
+                visual.GroundForward = forward;
+                _visuals[index] = visual;
+                for (var i = 0; i < SlimeGround.Samples; i++)
+                {
+                    float3 from = core.Position + (math.mul(rotation, SlimeGround.Offset(i)) + new float3(0f, GroundSearchHeight, 0f)) * core.Scale;
+                    _groundRays[asked * SlimeGround.Samples + i] = new RaycastCommand(from, Vector3.down, parameters, (GroundSearchHeight + GroundSearchDepth) * core.Scale);
+                }
+
+                _groundSlimes[asked++] = index;
+            }
+
+            if (asked == 0)
+            {
+                return;
+            }
+
+            int rays = asked * SlimeGround.Samples;
+            RaycastCommand.ScheduleBatch(_groundRays.GetSubArray(0, rays), _groundHits.GetSubArray(0, rays), 32).Complete();
+            for (var n = 0; n < asked; n++)
+            {
+                SlimeVisual visual = _visuals[_groundSlimes[n]];
+                float scale = _cores[_groundSlimes[n]].Scale;
+                visual.GroundTarget = default;
+                for (var i = 0; i < SlimeGround.Samples; i++)
+                {
+                    RaycastHit hit = _groundHits[n * SlimeGround.Samples + i];
+                    Collider other = hit.collider;
+                    float height = other == null ? -GroundSearchDepth : IsPlayer(other) ? 0f : GroundSearchHeight - hit.distance / scale;
+                    visual.GroundTarget.Set(i, height);
+                }
+
+                visual.GroundKnown = true;
+                _visuals[_groundSlimes[n]] = visual;
+            }
         }
 
         /// <summary>Collects the colliders that touch the slime from the side or above. Ground and passing players do not count.</summary>
@@ -655,14 +762,35 @@ namespace Slimes
                     break;
                 }
 
-                if (other == body.Ground || body.Ignores(other) || !SlimeObstacleProbe.TryGetPlane(other, core.Center, out float4 plane, out float3 velocity))
+                if (other == body.Ground || body.Ignores(other))
                 {
                     continue;
                 }
 
-                if (plane.w - math.dot(plane.xyz, core.Center) < core.Radius * ObstacleReach)
+                if (SlimeObstacleProbe.IsConcave(other))
+                {
+                    _concaveSearches++;
+                    if (!core.Awake || (_step + body.Index) % _concaveTurns != 0)
+                    {
+                        // Keeps what it found before. Concave shapes usually do not move.
+                        return _nearby[body.Index];
+                    }
+                }
+
+                if (!SlimeObstacleProbe.TryGetPlane(other, core.Center, core.Radius * ObstacleReach, core.Velocity, out float4 plane, out float3 velocity))
+                {
+                    continue;
+                }
+
+                float distance = plane.w - math.dot(plane.xyz, core.Center);
+                if (distance < core.Radius * ObstacleReach)
                 {
                     found.Add(plane, velocity);
+                }
+
+                if (distance < core.Radius && !(other is CharacterController))
+                {
+                    AddContact(body, other, core.Center + plane.xyz * distance, -plane.xyz, math.dot(core.Velocity - velocity, plane.xyz));
                 }
             }
 
@@ -923,6 +1051,9 @@ namespace Slimes
                 _frustum = new NativeArray<float4>(6, Allocator.Persistent);
                 _reach = new NativeArray<float3>(1, Allocator.Persistent);
                 _reach[0] = SlimeTierBudgetJob.Farthest;
+                _groundRays = new NativeArray<RaycastCommand>(MaxGroundSearches * SlimeGround.Samples, Allocator.Persistent);
+                _groundHits = new NativeArray<RaycastHit>(MaxGroundSearches * SlimeGround.Samples, Allocator.Persistent);
+                _groundSlimes = new NativeArray<int>(MaxGroundSearches, Allocator.Persistent);
                 _transforms = new TransformAccessArray(capacity);
                 _cells = new NativeParallelMultiHashMap<int, int>(capacity, Allocator.Persistent);
                 _block ??= new MaterialPropertyBlock();
@@ -988,6 +1119,9 @@ namespace Slimes
             _instances.Dispose();
             _rays.Dispose();
             _rayHits.Dispose();
+            _groundRays.Dispose();
+            _groundHits.Dispose();
+            _groundSlimes.Dispose();
             _overlaps.Dispose();
             _overlapHits.Dispose();
             _queried.Dispose();

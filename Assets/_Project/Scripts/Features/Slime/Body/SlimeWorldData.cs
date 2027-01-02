@@ -44,6 +44,77 @@ namespace Slimes
         }
     }
 
+    /// <summary>
+    /// Heights of the ground around the foot of a slime, relative to its base and at scale 1. Two rings of eight places,
+    /// starting at object +X and turning towards +Z. The gel bends after them, so it lies close to rocks and edges.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct SlimeGround
+    {
+        /// <summary>One ray in the middle and eight per ring.</summary>
+        public const int Samples = 17;
+
+        /// <summary>Radii of both rings. The shader uses the same numbers.</summary>
+        public const float InnerRadius = 0.28f;
+        public const float OuterRadius = 0.56f;
+
+        // Further than this the gel does not stretch. It hangs over an edge instead.
+        private const float MaxRise = 0.3f;
+        private const float MaxDrop = 0.35f;
+        // Level floors stay exactly level.
+        private const float Level = 0.015f;
+
+        public float4 Inner0;
+        public float4 Inner1;
+        public float4 Outer0;
+        public float4 Outer1;
+
+        /// <summary>x: height in the middle, y: 1 if the ground is not level.</summary>
+        public float4 Middle;
+
+        /// <summary>Place of a sample in object space at scale 1. 0 is the middle, then the inner and the outer ring follow.</summary>
+        public static float3 Offset(int sample)
+        {
+            if (sample == 0)
+            {
+                return float3.zero;
+            }
+
+            math.sincos((sample - 1) % 8 * (math.PI / 4f), out float sin, out float cos);
+            return new float3(cos, 0f, sin) * (sample > 8 ? OuterRadius : InnerRadius);
+        }
+
+        /// <summary>Stores the height of one sample.</summary>
+        public void Set(int sample, float height)
+        {
+            height = math.abs(height) < Level ? 0f : math.clamp(height, -MaxDrop, MaxRise);
+            Middle.y = height != 0f ? 1f : Middle.y;
+            int slot = (sample - 1) % 4;
+            switch ((sample + 3) / 4)
+            {
+                case 0: Middle.x = height; break;
+                case 1: Inner0[slot] = height; break;
+                case 2: Inner1[slot] = height; break;
+                case 3: Outer0[slot] = height; break;
+                default: Outer1[slot] = height; break;
+            }
+        }
+
+        /// <summary>Lets the gel flow towards a new shape of the ground.</summary>
+        public static SlimeGround Lerp(in SlimeGround from, in SlimeGround to, float amount)
+        {
+            var result = new SlimeGround
+            {
+                Inner0 = math.lerp(from.Inner0, to.Inner0, amount),
+                Inner1 = math.lerp(from.Inner1, to.Inner1, amount),
+                Outer0 = math.lerp(from.Outer0, to.Outer0, amount),
+                Outer1 = math.lerp(from.Outer1, to.Outer1, amount),
+                Middle = math.lerp(from.Middle, to.Middle, amount)
+            };
+            return result;
+        }
+    }
+
     /// <summary>What living slimes add to the bare body. All zero for ordinary slime.</summary>
     public struct SlimeFacePose
     {
@@ -231,6 +302,20 @@ namespace Slimes
         }
     }
 
+    /// <summary>A slime touching something from the side or from below. <see cref="SlimeEffects"/> leaves slime there.</summary>
+    internal struct SlimeContact
+    {
+        public SlimeBody Body;
+        public Collider Other;
+        public Vector3 Point;
+
+        /// <summary>From the surface towards the slime.</summary>
+        public Vector3 Normal;
+
+        /// <summary>How fast the slime moves into the surface.</summary>
+        public float Speed;
+    }
+
     /// <summary>Walls, players and machines close to a slime. xyz: direction towards it, w: plane offset along it.</summary>
     internal struct SlimeObstacles
     {
@@ -332,13 +417,20 @@ namespace Slimes
         public float4 Body;
         public float4 Deep;
         public float4 Glow;
+
+        /// <summary>Ground as the gel follows it, and as it was measured last.</summary>
+        public SlimeGround Ground;
+        public SlimeGround GroundTarget;
+        public float3 GroundPosition;
+        public float3 GroundForward;
+        public bool GroundKnown;
     }
 
     /// <summary>One entry of the buffer read by SlimeDeformation.hlsl. Keep both in step.</summary>
     [StructLayout(LayoutKind.Sequential)]
     internal struct SlimeInstance
     {
-        public const int Size = 26 * 16;
+        public const int Size = 31 * 16;
 
         /// <summary>x and z: sway at half height, y: height of the body without tips, w: squash.</summary>
         public float4 Middle;
@@ -380,6 +472,13 @@ namespace Slimes
 
         /// <summary>Per contact: distance between the centres, only while they melt.</summary>
         public float4 Apart;
+
+        /// <summary>Shape of the ground below the slime, see <see cref="SlimeGround"/>.</summary>
+        public float4 GroundInner0;
+        public float4 GroundInner1;
+        public float4 GroundOuter0;
+        public float4 GroundOuter1;
+        public float4 GroundMiddle;
 
         /// <summary>Contact plane in object space, xyz: direction, w: distance from the centre.</summary>
         public float4 GetContact(int index)

@@ -97,7 +97,8 @@ Shader "Hidden/Slime/FilmStamp"
             #pragma fragment DryFragment
 
             TEXTURE2D(_Source);
-            float4 _Drying; // x: height lost in this step, y: share exchanged with the neighbours
+            float4 _Drying; // x: height lost in this step, y: share exchanged with the neighbours, z: 1 if the area moves
+            float4 _WindowMove; // middle of a moving area before and after this step, in lengths of the map
 
             float4 DryVertex(uint vertexID : SV_VertexID) : SV_POSITION
             {
@@ -111,6 +112,15 @@ Shader "Hidden/Slime/FilmStamp"
                 // Wraps around, because the film of a conveyor is endless.
                 uint2 size = uint2(width, height);
                 uint2 pixel = uint2(positionCS.xy);
+                if (_Drying.z > 0.5)
+                {
+                    // Place this pixel stands for now. If it was outside before, its content belongs somewhere else.
+                    float2 place = _WindowMove.zw + frac((pixel + 0.5) / size - _WindowMove.zw + 0.5) - 0.5;
+                    float2 before = abs(place - _WindowMove.xy);
+                    if (max(before.x, before.y) > 0.5)
+                        return 0;
+                }
+
                 float4 center = LOAD_TEXTURE2D(_Source, pixel);
                 float4 a = LOAD_TEXTURE2D(_Source, (pixel + uint2(2, 0)) % size);
                 float4 b = LOAD_TEXTURE2D(_Source, (pixel + size - uint2(2, 0)) % size);

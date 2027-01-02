@@ -234,7 +234,7 @@ namespace Slimes.Tests
             foreach (Match field in Regex.Matches(body, @"^\s*float4 (\w+)(?:\[(\d+)\])?;", RegexOptions.Multiline))
             {
                 int count = field.Groups[2].Success ? int.Parse(field.Groups[2].Value) : 1;
-                inShader.AddRange(Enumerable.Range(0, count).Select(i => count > 1 ? $"contact{i}" : field.Groups[1].Value.ToLowerInvariant()));
+                inShader.AddRange(Enumerable.Range(0, count).Select(i => (field.Groups[1].Value.Replace("contacts", "contact") + (count > 1 ? i.ToString() : "")).ToLowerInvariant()));
             }
 
             Type instance = typeof(SlimeBody).Assembly.GetType("Slimes.SlimeInstance");
@@ -246,7 +246,7 @@ namespace Slimes.Tests
             Assert.That(size, Is.EqualTo(inCSharp.Count * 16));
         }
 
-        /// <summary>The shader repeats three constants of the body.</summary>
+        /// <summary>The shader repeats some constants of the body and of the ground samples.</summary>
         [Test]
         public void ShaderConstantsMatchTheBody()
         {
@@ -255,6 +255,14 @@ namespace Slimes.Tests
             Assert.That(NumberIn(code, @"SlimeHeight = ([\d.]+)"), Is.EqualTo(SlimeBody.RestHeight).Within(1e-5f));
             Assert.That(NumberIn(code, @"SlimeCenter = float3\(0\.0, ([\d.]+)"), Is.EqualTo(SlimeBody.RestCenterHeight).Within(1e-5f));
             Assert.That(NumberIn(code, @"SlimeSoftRadius = ([\d.]+)"), Is.EqualTo(SlimeBody.SoftRadius).Within(1e-5f));
+            Assert.That(NumberIn(code, @"SlimeGroundRing = ([\d.]+)"), Is.EqualTo(GroundRadius("InnerRadius")).Within(1e-5f));
+            Assert.That(GroundRadius("OuterRadius"), Is.EqualTo(2f * GroundRadius("InnerRadius")).Within(1e-5f));
+        }
+
+        /// <summary>Radius of a ring of ground samples. The type is internal.</summary>
+        private static float GroundRadius(string ring)
+        {
+            return (float)typeof(SlimeBody).Assembly.GetType("Slimes.SlimeGround").GetField(ring).GetRawConstantValue();
         }
 
         /// <summary>Every tier needs a material and has to cost less than the one before.</summary>

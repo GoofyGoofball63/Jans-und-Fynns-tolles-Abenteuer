@@ -14,6 +14,7 @@ Shader "Slime/Film"
         [HideInInspector] _FilmMap ("Film", 2D) = "black" {}
         [HideInInspector] _FilmScroll ("Scroll", Vector) = (0, 0, 0, 0)
         [HideInInspector] _FilmArea ("Area", Vector) = (0, 0, 1, 0)
+        [HideInInspector] _FilmWindow ("Window", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -52,6 +53,7 @@ Shader "Slime/Film"
             CBUFFER_START(UnityPerMaterial)
                 float4 _FilmArea; // xy: corner with the smallest world XZ, z: 1 / size
                 float4 _FilmScroll; // xy: how far a belt has carried the film, in metres
+                float4 _FilmWindow; // xy: middle of a moving area, z: half its size, 0 if the area stays in place
                 half _Opacity;
                 half _Roughness;
                 half _StudioReflection;
@@ -128,6 +130,13 @@ Shader "Slime/Film"
             half4 FilmFragment(Varyings input) : SV_Target
             {
                 float2 p = input.positionWS.xz - _FilmScroll.xy;
+                if (_FilmWindow.z > 0)
+                {
+                    // The map repeats, beyond the window it shows slime from the other side.
+                    float2 inside = _FilmWindow.z - abs(p - _FilmWindow.xy);
+                    clip(min(inside.x, inside.y) - 0.1);
+                }
+
                 float4 film = SampleFilm(p);
                 clip(film.a - 0.01);
 

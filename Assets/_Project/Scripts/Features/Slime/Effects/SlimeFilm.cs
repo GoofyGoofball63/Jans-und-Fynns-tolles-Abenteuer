@@ -9,6 +9,7 @@ namespace Slimes
     /// lets puddles flow together and dry; the map is then drawn as a wet layer over the floor meshes.
     /// Also owns the flying droplets, because they end up in the same map.
     /// Only the floors listed here get dirty. A conveyor needs a film of its own, which moves along with it.
+    /// In large surroundings the area can follow the viewer. Other shaders, such as grass, can read that film as well.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(40)]
@@ -23,6 +24,9 @@ namespace Slimes
         // Whole map lengths after which the belt offset starts again; keeps the numbers precise.
         private const float ScrollPeriod = 64f;
 
+        // Slime this close to the edge of a moving area is left out, because the area may move on before it is drawn.
+        private const float WindowMargin = 2f;
+
         private const int ColorPass = 0;
         private const int HeightPass = 1;
         private const int DryPass = 2;
@@ -33,6 +37,10 @@ namespace Slimes
         private static readonly int FilmMapId = Shader.PropertyToID("_FilmMap");
         private static readonly int FilmAreaId = Shader.PropertyToID("_FilmArea");
         private static readonly int FilmScrollId = Shader.PropertyToID("_FilmScroll");
+        private static readonly int FilmWindowId = Shader.PropertyToID("_FilmWindow");
+        private static readonly int WindowMoveId = Shader.PropertyToID("_WindowMove");
+        private static readonly int SharedMapId = Shader.PropertyToID("_SlimeFilmMap");
+        private static readonly int SharedWindowId = Shader.PropertyToID("_SlimeFilmWindow");
         private static readonly int DropletsId = Shader.PropertyToID("_Droplets");
 
         [Header("Area")]
@@ -40,6 +48,8 @@ namespace Slimes
         [SerializeField, Min(1f)] private float _size = 36f;
         [Tooltip("Pixels along one edge. About 50 per metre give smooth puddles.")]
         [SerializeField, Range(256, 4096)] private int _resolution = 2048;
+        [Tooltip("Lets the area move along with the camera. Slime further away than half the size leaves no trail then.")]
+        [SerializeField] private bool _followsViewer;
         [Tooltip("Floor meshes that show the film. Their colliders have to be on the same objects.")]
         [SerializeField] private MeshFilter[] _surfaces = System.Array.Empty<MeshFilter>();
 
@@ -69,6 +79,8 @@ namespace Slimes
         private MaterialPropertyBlock _filmProperties;
         private MaterialPropertyBlock _dropletProperties;
         private Vector2 _scroll;
+        private SlimeWorld _world;
+        private Vector2 _window;
         private int _stampCount;
         private int _dropletCount;
         private float _wetUntil;
@@ -121,6 +133,8 @@ namespace Slimes
             _stampCount = 0;
             _dropletCount = 0;
             _wetUntil = 0f;
+            _world = GetComponentInParent<SlimeWorld>();
+            _window = WindowTarget();
         }
 
         /// <summary>Releases all graphics memory. Film and droplets are gone afterwards.</summary>
@@ -137,6 +151,10 @@ namespace Slimes
             _dropletBuffer.Release();
             Destroy(_film);
             Destroy(_filmBefore);
+            if (_followsViewer)
+            {
+                Shader.SetGlobalVector(SharedWindowId, Vector4.zero);
+            }
         }
 
         /// <summary>Moves the droplets, dries and extends the film, and draws both. A dry film is not updated.</summary>
@@ -154,6 +172,12 @@ namespace Slimes
                 UpdateMap(Time.deltaTime);
                 DrawFilm();
             }
+            else if (_followsViewer)
+            {
+                // Nothing to lose in a dry map.
+                _window = WindowTarget();
+                Shader.SetGlobalVector(SharedWindowId, Vector4.zero);
+            }
 
             if (_dropletCount > 0)
             {
@@ -164,12 +188,23 @@ namespace Slimes
         /// <summary>Changes with the floors, so nobody relies on an old answer of <see cref="Holds"/>.</summary>
         internal int SurfacesVersion { get; private set; }
 
-        /// <summary>Whether slime on this collider becomes visible.</summary>
+        // Without a fixed place the map repeats endlessly, and only a window of its own size is valid.
+        private bool Repeats => _belt != null || _followsViewer;
+
+        /// <summary>Where the middle of a moving area should be, in x and z.</summary>
+        private Vector2 WindowTarget()
+        {
+            Camera viewer = _followsViewer && _world != null ? _world.Viewer : null;
+            Vector3 middle = viewer != null ? viewer.transform.position : transform.position;
+            return new Vector2(middle.x, middle.z);
+        }
+
+        /// <summary>Whether slime on this collider becomes visible. Ramps and stairs below a floor belong to it.</summary>
         public bool Holds(Collider floor)
         {
             for (var i = 0; i < _surfaces.Length; i++)
             {
-                if (_surfaces[i] != null && _surfaces[i].gameObject == floor.gameObject)
+                if (_surfaces[i] != null && floor.transform.IsChildOf(_surfaces[i].transform))
                 {
                     return true;
                 }
@@ -197,7 +232,15 @@ namespace Slimes
 
             Vector3 corner = AreaCorner;
             var center = new Vector2((position.x - corner.x) / _size, (position.z - corner.z) / _size);
-            if (center.x < 0f || center.x > 1f || center.y < 0f || center.y > 1f)
+            if (_followsViewer)
+            {
+                float reach = _size * 0.5f - WindowMargin - radius;
+                if (Mathf.Abs(position.x - _window.x) > reach || Mathf.Abs(position.z - _window.y) > reach)
+                {
+                    return;
+                }
+            }
+            else if (center.x < 0f || center.x > 1f || center.y < 0f || center.y > 1f)
             {
                 return;
             }
@@ -209,13 +252,13 @@ namespace Slimes
                 Height = height,
                 Color = color.linear
             };
-            if (_belt == null)
+            if (!Repeats)
             {
                 _stamps[_stampCount++] = stamp;
                 return;
             }
 
-            // The map of a belt is endless: what sticks out on one side continues on the other.
+            // An endless map: what sticks out on one side continues on the other.
             center -= _scroll / _size;
             center.x = Mathf.Repeat(center.x, 1f);
             center.y = Mathf.Repeat(center.y, 1f);
@@ -299,18 +342,23 @@ namespace Slimes
         {
             get
             {
+                if (_followsViewer)
+                {
+                    return Vector3.zero;
+                }
+
                 Vector3 center = transform.position;
                 return new Vector3(center.x - _size * 0.5f, 0f, center.z - _size * 0.5f);
             }
         }
 
-        /// <summary>Creates an empty map. On belts it repeats, so the film can run around endlessly.</summary>
+        /// <summary>Creates an empty map. On belts and in a moving area it repeats, so the film can run around endlessly.</summary>
         private RenderTexture CreateMap(string mapName)
         {
             var map = new RenderTexture(_resolution, _resolution, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
             {
                 name = mapName,
-                wrapMode = _belt != null ? TextureWrapMode.Repeat : TextureWrapMode.Clamp,
+                wrapMode = Repeats ? TextureWrapMode.Repeat : TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear
             };
             map.Create();
@@ -388,7 +436,12 @@ namespace Slimes
             {
                 (_film, _filmBefore) = (_filmBefore, _film);
                 _commands.SetGlobalTexture(SourceId, _filmBefore);
-                _commands.SetGlobalVector(DryingId, new Vector4(_undriedTime / _dryingTime, _spreading, 0f, 0f));
+                _commands.SetGlobalVector(DryingId, new Vector4(_undriedTime / _dryingTime, _spreading, _followsViewer ? 1f : 0f, 0f));
+                if (_followsViewer)
+                {
+                    MoveWindow();
+                }
+
                 _commands.SetRenderTarget(_film, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
                 _commands.DrawProcedural(Matrix4x4.identity, _stampMaterial, DryPass, MeshTopology.Triangles, 3);
                 _undriedTime = 0f;
@@ -406,6 +459,29 @@ namespace Slimes
             Graphics.ExecuteCommandBuffer(_commands);
         }
 
+        /// <summary>Moves the area to the viewer. The drying pass empties the parts of the map that now mean another place.</summary>
+        private void MoveWindow()
+        {
+            Vector2 target = WindowTarget();
+            if ((target - _window).sqrMagnitude > WindowMargin * WindowMargin)
+            {
+                // After a jump the queued stamps may lie outside.
+                _stampCount = 0;
+            }
+
+            _commands.SetGlobalVector(WindowMoveId, new Vector4(_window.x, _window.y, target.x, target.y) / _size);
+            _window = target;
+        }
+
+        /// <summary>Whether a surface reaches into the moving area. Everything else need not be drawn.</summary>
+        private bool IsInWindow(Mesh mesh, Matrix4x4 place)
+        {
+            Vector3 middle = place.MultiplyPoint3x4(mesh.bounds.center);
+            Vector3 reach = place.lossyScale;
+            float radius = mesh.bounds.extents.magnitude * Mathf.Max(reach.x, reach.y, reach.z) + _size * 0.5f;
+            return Mathf.Abs(middle.x - _window.x) < radius && Mathf.Abs(middle.z - _window.y) < radius;
+        }
+
         /// <summary>Draws the film over all assigned surfaces.</summary>
         private void DrawFilm()
         {
@@ -413,6 +489,14 @@ namespace Slimes
             _filmProperties.SetTexture(FilmMapId, _film);
             _filmProperties.SetVector(FilmAreaId, new Vector4(corner.x, corner.z, 1f / _size, 0f));
             _filmProperties.SetVector(FilmScrollId, _scroll);
+            var window = new Vector4(_window.x, _window.y, _size * 0.5f, 1f / _size);
+            _filmProperties.SetVector(FilmWindowId, _followsViewer ? window : Vector4.zero);
+            if (_followsViewer)
+            {
+                Shader.SetGlobalTexture(SharedMapId, _film);
+                Shader.SetGlobalVector(SharedWindowId, window);
+            }
+
             var parameters = new RenderParams(_filmMaterial)
             {
                 matProps = _filmProperties,
@@ -429,6 +513,11 @@ namespace Slimes
                 }
 
                 Mesh mesh = surface.sharedMesh;
+                if (_followsViewer && !IsInWindow(mesh, surface.transform.localToWorldMatrix))
+                {
+                    continue;
+                }
+
                 for (var part = 0; part < mesh.subMeshCount; part++)
                 {
                     Graphics.RenderMesh(parameters, mesh, part, surface.transform.localToWorldMatrix);
@@ -446,7 +535,7 @@ namespace Slimes
                 layer = gameObject.layer,
                 receiveShadows = true,
                 shadowCastingMode = ShadowCastingMode.Off,
-                worldBounds = new Bounds(transform.position, new Vector3(_size, 40f, _size))
+                worldBounds = new Bounds(_followsViewer ? new Vector3(_window.x, transform.position.y, _window.y) : transform.position, new Vector3(_size, 80f, _size))
             };
             Graphics.RenderMeshPrimitives(parameters, _dropletMesh, 0, _dropletCount);
         }

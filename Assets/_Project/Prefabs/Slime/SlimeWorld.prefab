@@ -33,6 +33,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3500720448276573134}
+  - {fileID: 8778139236475949660}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7304315146238454895
@@ -52,6 +53,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967039
   _quality: 0
+  _merging: 1
   _viewer: {fileID: 0}
 --- !u!114 &6868637455423335654
 MonoBehaviour:
@@ -66,6 +68,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Slimes.SlimeEffects
   _film: {fileID: 5849975058410738906}
+  _smears: {fileID: 974770492649027993}
   _radius: 0.66
   _landingDroplets: 18
   _launchDroplets: 6
@@ -134,10 +137,58 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Slimes.SlimeFilm
   _size: 36
   _resolution: 2048
+  _followsViewer: 0
   _surfaces: []
+  _belt: {fileID: 0}
   _dryingTime: 14
   _spreading: 0.3
   _filmMaterial: {fileID: 2100000, guid: 343ec90ce378aff46b66f9276ae8d5c2, type: 2}
   _stampMaterial: {fileID: 2100000, guid: 7a7cec0dadad40648bea539731013dbb, type: 2}
   _dropletMaterial: {fileID: 2100000, guid: 8b8358c89806d4142b9498b0b28da858, type: 2}
   _dropletMesh: {fileID: 10200, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &5957002718287751633
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8778139236475949660}
+  - component: {fileID: 974770492649027993}
+  m_Layer: 0
+  m_Name: SlimeSmears
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8778139236475949660
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5957002718287751633}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8726477566282666322}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &974770492649027993
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5957002718287751633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0729d02fd6f889244bb9747a60002c6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Slimes.SlimeSmears
+  _dryingTime: 14
+  _material: {fileID: 2100000, guid: f83223df73b91de478d51664a9160c75, type: 2}

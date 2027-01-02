@@ -15,7 +15,7 @@ Es gibt zwei Arten von Slimes auf derselben Grundlage:
 
 1. `Prefabs/Slime/SlimeWorld.prefab` in die Szene ziehen. Pro Szene genau eine.
 2. Slimes **unterhalb** der `SlimeWorld` ablegen oder dort mit `Instantiate(prefab, position, rotation, world.transform)` erzeugen.
-3. Am Kind `SlimeFilm` unter „Surfaces“ die Bodenmeshes eintragen, die schmutzig werden sollen. Mesh und Collider müssen auf demselben Objekt liegen.
+3. Am Kind `SlimeFilm` unter „Surfaces“ die Bodenmeshes eintragen, die schmutzig werden sollen. Mesh und Collider müssen auf demselben Objekt liegen oder der Collider auf einem Kind davon.
 4. Eigenschaften am `SlimeBody` einstellen. Die Größe folgt aus dem Volumen, nicht aus der Skalierung des Transforms.
 
 Demoszenen (`Assets/_Project/Demo/Slime/`, nur auf dem Branch `demo/slimes`):
@@ -30,7 +30,7 @@ Demoszenen (`Assets/_Project/Demo/Slime/`, nur auf dem Branch `demo/slimes`):
 | Ordner | Inhalt |
 |---|---|
 | `Body/` | Gemeinsame Basis: Körper, Physik, Verformung, Verschmelzen, Qualität, Zutaten |
-| `Effects/` | Schleimfilm, Tropfen, Geräusche |
+| `Effects/` | Schleimfilm am Boden, Spuren an Gegenständen, Tropfen, Geräusche |
 | `Interaction/` | Anvisieren, Anstupsen, Greifen, Tragen, Kneten, Auseinanderziehen |
 | `Living/` | Nur lebende Slimes. Die übrigen Ordner benutzen nichts daraus, außer dass `SlimePicker` die Zipfel findet |
 | `Editor/` | Erzeugt die Meshes |
@@ -46,7 +46,7 @@ Demoszenen (`Assets/_Project/Demo/Slime/`, nur auf dem Branch `demo/slimes`):
 | `SlimeSurface` | Optional am Boden: Griffigkeit, Rückprall, Förderband | `TargetSpeed` (0 hält an) |
 | `SlimeHand` | Antippen und Ziehen für jeden, der einen Zeigestrahl hat | `Press`, `Drag`, `Lift`, `Drop`, `Tolerance`, `CarryDistance` |
 | `SlimeHand` (in der Hand) | Aufheben, tragen, bearbeiten, werfen | `TakeUp`, `Carry`, `Knead`, `PullApart`, `StopWork`, `Throw`, `Drop`, `IsCarrying`, `IsWorking` |
-| `SlimeFilm`, `SlimeEffects`, `SlimeAudio` | Pfützen, Spritzer, Geräusche; Teil des `SlimeWorld`-Prefabs | – |
+| `SlimeFilm`, `SlimeSmears`, `SlimeEffects`, `SlimeAudio` | Pfützen, Spuren an Gegenständen, Spritzer, Geräusche; Teil des `SlimeWorld`-Prefabs | – |
 | `LivingSlime` | Laufen und Springen | `SetMove`, `Jump` |
 | `SlimeFace` | Ausdruck, Blinzeln, Blick | `Mood`, `Show`, `Yawn`, `Wink`, `LookTarget` |
 | `SlimeBrain` | Verhalten nach Persönlichkeit | `Personality`, `Attention` (meist der Spieler; wird in Reichweite angesehen), `Target` |
@@ -83,7 +83,7 @@ Bedienung in der Demo (`SlimeDemoPlayer`): **E** hebt auf und wirft, **Q** legt 
 - Slimes lassen sich stapeln. Wie hoch der obere sitzt und ob er liegen bleibt, bestimmen `Body Top` und `Level Top` am `SlimeShape`; neue Formen brauchen dort passende Werte. Auf dem Cube liegt es sich am sichersten.
 - Solange Slimes verbunden sind, wird das Gel undurchsichtig, damit man ihre ineinander steckenden Teile nicht sieht.
 - Dauer, größtes Volumen, Größe einer Handvoll und Tragegrenze stehen in `SlimeTuning.asset`.
-- Spieler gehen durch gehaltenen Schleim hindurch, auch durch alles, was er mitträgt, bis es wieder gelandet ist. Sonst könnte man darauf nach oben klettern. Dafür muss jeder Spieler mit `SlimeWorld.AddPlayer` angemeldet und mit `RemovePlayer` abgemeldet werden. Ein geworfener Slime trifft deshalb bis zur Landung keine Spieler.
+- Spieler gehen durch gehaltenen Schleim hindurch, auch durch alles, was er mitträgt, bis es wieder gelandet ist. Sonst könnte man darauf nach oben klettern. Dafür muss jeder Spieler mit `SlimeWorld.AddPlayer` angemeldet und mit `RemovePlayer` abgemeldet werden. `SlimeWorld.Players` listet alle Angemeldeten auf. Ein geworfener Slime trifft deshalb bis zur Landung keine Spieler.
 
 ## Lebende Slimes erweitern
 
@@ -100,7 +100,8 @@ Entscheidung und Alternativen: `DECISIONS/ADR-001-slime-world.md`.
 - **Verformung:** Die CPU rechnet pro Slime nur wenige Federn, das Mesh verbiegt der Vertex-Shader. Alle Posen liegen in einem gemeinsamen Puffer, dadurch zeichnet Unity viele Slimes in einem Aufruf.
 - **Brücken:** Klebende Slimes ziehen sich an der gemeinsamen Ebene zu einer Verbindung mit gleichem Radius und mischen dort die Farbe. Die gemeinsame Ebene liegt dort, wo sich beide Oberflächen schneiden, und das verdeckte Innere wird ausgeschnitten. Deshalb ist keine Trennwand zu sehen.
 - **Ineinanderfließen:** Slimes, die gleich verschmelzen, nehmen an der Berührung eine einfache runde Form an, die beide Seiten ausrechnen können (`RoundSlime`, `MeltSlime`). So füllt der Shader den Winkel dazwischen auf beiden gleich auf. Brücken bleiben für alles, was nur klebt oder auseinandergezogen wird.
-- **Schleimfilm:** Eine Höhenkarte von oben, in die Slimes hineinstempeln. Sie verläuft und trocknet. Ein Förderband braucht einen eigenen `SlimeFilm` (Feld „Belt“) und verweist in seiner `SlimeSurface` darauf; dieser Film wandert mit dem Band mit.
+- **Schleimfilm:** Eine Höhenkarte von oben, in die Slimes hineinstempeln. Sie verläuft und trocknet. Ein Förderband braucht einen eigenen `SlimeFilm` (Feld „Belt“) und verweist in seiner `SlimeSurface` darauf; dieser Film wandert mit dem Band mit. In großen Szenen „Follows Viewer“ einschalten: Dann deckt die Karte immer die Umgebung des Betrachters ab, und was herausfällt, ist gelöscht. Andere Shader können diesen Film über `_SlimeFilmMap` und `_SlimeFilmWindow` lesen, zum Beispiel Gras.
+- **Spuren an Gegenständen:** `SlimeSmears` überzieht alles, was ein Slime berührt, an dieser Stelle mit Schleim: Wände, Zäune, Möbel und Böden, die nicht zum Schleimfilm gehören. Dafür wird das Objekt ein zweites Mal gezeichnet, der Shader zeigt nur den Bereich um die Treffer. So passen die Spuren auf jede Form und bewegen sich mit dem Objekt mit. Harte Treffer hinterlassen größere Flecken, an senkrechten Flächen läuft der Schleim herunter. Es gibt höchstens 192 Spuren, 48 je Objekt; die ältesten verschwinden zuerst. Objekte ohne Mesh und Förderbänder bleiben sauber.
 
 Burst und Collections kommen als Abhängigkeit von URP mit und stehen nicht selbst im Manifest. `Unity.Mathematics` braucht in Unity 6000.7 kein eigenes Paket.
 
@@ -144,7 +145,7 @@ Alle Tests liegen in `Tests/Editor/` und laufen unter **Window > General > Test 
 | `SlimePropertiesTests`, `SlimeMixtureTests`, `SlimeJiggleSolverTests` | Reine Rechenlogik ohne Szene |
 | `SlimeAssetTests` | Prefabs, Shader, Sounds, Formen und gespeicherte Meshes: nichts fehlt, nichts ist veraltet |
 | `SlimeBodyTests`, `SlimeWorldTests`, `SlimeEdgeCaseTests` | Fallen, Kleben, Verschmelzen, Reißen, Tragen, Sonderfälle |
-| `SlimeHandTests`, `LivingSlimeTests`, `SlimeEffectsTests` | Hand, lebende Slimes, Film, Tropfen und Ton |
+| `SlimeHandTests`, `LivingSlimeTests`, `SlimeEffectsTests` | Hand, lebende Slimes, Film, Spuren an Gegenständen, Tropfen und Ton |
 
 Tests mit Physik erben von `SlimeSceneTest`. Die Basisklasse startet den Play Mode und rechnet genau einen Physikschritt pro Bild, damit die Ergebnisse nicht vom Rechner abhängen. Ob etwas gut aussieht, klingt oder sich gut anfühlt, prüfen die Tests nicht; dafür gibt es die Demo.
 
@@ -165,6 +166,7 @@ Gedrängt begrenzt die Physik. Die Demo setzt `Time.maximumDeltaTime` auf 0,04 s
 - Pro Szene läuft nur eine `SlimeWorld`, weil alle Slimes aus einem gemeinsamen Puffer gezeichnet werden.
 - Eine abgerissene Handvoll hat dieselbe Form wie die Masse, nicht die des ausgezogenen Strangs.
 - Der Film eines Förderbands kommt nach einer Runde wieder, wenn er bis dahin nicht getrocknet ist.
-- An konkaven Mesh-Collidern und Terrain platten sich Slimes nicht seitlich ab. Der harte Kern kollidiert trotzdem.
+- **Untergrund:** Sichtbare Slimes tasten den Boden mit 17 Strahlen ab, und der Shader biegt den Fuß danach. Deshalb liegen sie an Felsen an und hängen über Kanten. Pro Physikschritt sind höchstens 48 Slimes dran, und nur solche, die sich bewegt haben. Das Gel folgt bis zu 0,3 nach oben und 0,35 nach unten, bezogen auf einen Slime der Größe 1. Die Zahlen stehen in `SlimeGround` und `SlimeWorld`.
+- **Konkave Mesh-Collider:** Unity kennt dort keinen nächsten Punkt. `SlimeObstacleProbe` sucht ihn mit Strahlen. Sehr dünne Teile, zum Beispiel Tischbeine, können dazwischen liegen. Dann hält erst der harte Kern den Slime auf.
 - Der Film kennt nur eine Ebene von oben. Liegen zwei seiner Böden übereinander, erscheint er auf beiden.
 - Gesichter lebender Slimes sind erst im Play Mode sichtbar.

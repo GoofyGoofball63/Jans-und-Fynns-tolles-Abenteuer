@@ -8,10 +8,13 @@ namespace Slimes
     {
         // Steeper than this counts as floor, which the ground check takes care of.
         private const float FloorDirection = -0.6f;
+        private const int ConcaveRays = 8;
 
         /// <summary>Describes the nearest side of a collider as a plane that the slime can press against, and how fast it moves.</summary>
-        /// <returns>False for floors and for shapes without a closest point, such as terrain and concave meshes.</returns>
-        public static bool TryGetPlane(Collider collider, float3 center, out float4 plane, out float3 velocity)
+        /// <param name="reach">Concave shapes are only searched this far.</param>
+        /// <param name="motion">Velocity of the slime, to notice what it is about to hit.</param>
+        /// <returns>False for floors and if nothing is within reach.</returns>
+        public static bool TryGetPlane(Collider collider, float3 center, float reach, float3 motion, out float4 plane, out float3 velocity)
         {
             plane = default;
             velocity = default;
@@ -21,8 +24,14 @@ namespace Slimes
                 point = ClosestPoint(character, center);
                 velocity = character.velocity;
             }
-            else if (collider is BoxCollider || collider is SphereCollider || collider is CapsuleCollider
-                     || (collider is MeshCollider mesh && mesh.convex))
+            else if (IsConcave(collider))
+            {
+                if (!SearchConcave(collider, center, reach, motion, out point))
+                {
+                    return false;
+                }
+            }
+            else
             {
                 point = collider.ClosestPoint(center);
                 Rigidbody body = collider.attachedRigidbody;
@@ -30,10 +39,6 @@ namespace Slimes
                 {
                     velocity = body.GetPointVelocity(point);
                 }
-            }
-            else
-            {
-                return false;
             }
 
             float3 offset = point - center;
@@ -57,6 +62,56 @@ namespace Slimes
             }
 
             plane = new float4(direction, math.dot(direction, point));
+            return true;
+        }
+
+        /// <summary>True for shapes without a closest point, which cost more to search: terrain and concave meshes.</summary>
+        public static bool IsConcave(Collider collider)
+        {
+            return !(collider is BoxCollider || collider is SphereCollider || collider is CapsuleCollider || collider is CharacterController
+                     || (collider is MeshCollider mesh && mesh.convex));
+        }
+
+        /// <summary>
+        /// Unity cannot name the closest point of a concave mesh. Rays to all sides find its surface, and a last one
+        /// straight towards that surface finds the closest place there.
+        /// </summary>
+        private static bool SearchConcave(Collider collider, float3 center, float reach, float3 motion, out float3 point)
+        {
+            RaycastHit nearest = default;
+            nearest.distance = reach;
+            var found = false;
+            for (var i = 0; i < ConcaveRays; i++)
+            {
+                math.sincos(i * (2f * math.PI / ConcaveRays), out float sin, out float cos);
+                found |= Cast(collider, center, new float3(cos, 0f, sin), ref nearest);
+            }
+
+            // Posts are thin enough to fit between the rays above.
+            float3 towards = (float3)collider.bounds.center - center;
+            towards.y = 0f;
+            found |= Cast(collider, center, towards, ref nearest);
+            found |= Cast(collider, center, new float3(0f, 1f, 0f), ref nearest);
+            found |= Cast(collider, center, motion, ref nearest);
+            if (found)
+            {
+                Cast(collider, center, -nearest.normal, ref nearest);
+            }
+
+            point = nearest.point;
+            return found;
+        }
+
+        /// <summary>Keeps the hit if it is closer than the nearest one so far. Floors do not count.</summary>
+        private static bool Cast(Collider collider, float3 from, float3 direction, ref RaycastHit nearest)
+        {
+            if (math.lengthsq(direction) < 1e-4f || math.normalize(direction).y < FloorDirection
+                || !collider.Raycast(new Ray(from, direction), out RaycastHit hit, nearest.distance))
+            {
+                return false;
+            }
+
+            nearest = hit;
             return true;
         }
 

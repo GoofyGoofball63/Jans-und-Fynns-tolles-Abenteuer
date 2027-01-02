@@ -28,6 +28,9 @@ struct SlimeInstance
     float4 partners;    // index of that neighbour
     float4 melts;       // 0 only stuck together .. 1 the smaller one of both sinks into the other
     float4 apart;       // distance between the centres of both
+    float4 groundInner[2]; // height of the ground at eight places around the foot, from +X towards +Z
+    float4 groundOuter[2]; // the same further out
+    float4 groundMiddle;   // x: height in the middle, y: above 0 if the ground is not level
 };
 
 StructuredBuffer<SlimeInstance> _SlimeInstances;
@@ -41,6 +44,8 @@ UNITY_INSTANCING_BUFFER_END(SlimeProps)
 static const float SlimeHeight = 1.15;                    // same as SlimeBody.RestHeight
 static const float3 SlimeCenter = float3(0.0, 0.42, 0.0); // same as SlimeBody.RestCenterHeight
 static const float SlimeSoftRadius = 0.62;                // same as SlimeBody.SoftRadius
+
+static const float SlimeGroundRing = 0.28;                // same as SlimeGround.InnerRadius, the outer ring has twice of it
 
 struct SlimeColors
 {
@@ -298,6 +303,37 @@ float3 StrandSlime(float3 rest, SlimeInstance d, out float3 ball)
     return SlimeCenter + lobe + offset;
 }
 
+// Height on one ring of ground samples. The curve runs through all of them without a crease.
+float SlimeGroundRingHeight(float4 ring[2], float turn)
+{
+    uint i = (uint)floor(turn);
+    float t = frac(turn);
+    uint4 at = (i + uint4(7, 0, 1, 2)) & 7;
+    float4 h = float4(ring[at.x >> 2][at.x & 3], ring[at.y >> 2][at.y & 3], ring[at.z >> 2][at.z & 3], ring[at.w >> 2][at.w & 3]);
+    float curve = h.y + 0.5 * t * (h.z - h.x + t * (2.0 * h.x - 5.0 * h.y + 4.0 * h.z - h.w + t * (3.0 * (h.y - h.z) + h.w - h.x)));
+    return clamp(curve, min(h.y, h.z) - 0.03, max(h.y, h.z) + 0.03);
+}
+
+// Lets the foot follow rocks, slopes and edges. The shift fades out towards the top, so the slime stays upright.
+float3 SettleSlime(float3 p, SlimeInstance d)
+{
+    if (d.groundMiddle.y < 0.001)
+        return p;
+
+    float turn = (atan2(p.z, p.x + 1e-5) / TWO_PI + 1.0) * 8.0;
+    float inner = SlimeGroundRingHeight(d.groundInner, turn);
+    float outer = SlimeGroundRingHeight(d.groundOuter, turn);
+    float middle = d.groundMiddle.x;
+    float x = min(length(p.xz) / SlimeGroundRing, 2.0);
+    float height = middle * (x - 1.0) * (x - 2.0) * 0.5 + inner * x * (2.0 - x) + outer * x * (x - 1.0) * 0.5;
+    height = clamp(height, min(middle, min(inner, outer)), max(middle, max(inner, outer)));
+    float top = max(d.middle.y * (1.0 + d.middle.w * 0.5), 0.45);
+    // A little deeper than the surface, because the samples miss small dents.
+    height = min(height, 0.4 * top) - 0.025 * d.groundMiddle.y;
+    float h = saturate(p.y / top);
+    return p + float3(0.0, height * (1.0 - h * h), 0.0);
+}
+
 // detailed: false leaves out what nobody notices in a shadow.
 float3 DeformSlime(float3 p, float3 n, SlimeInstance d, bool detailed, out float4 merged, out float hole)
 {
@@ -379,7 +415,7 @@ float3 DeformSlime(float3 p, float3 n, SlimeInstance d, bool detailed, out float
     }
 
     if (!detailed)
-        return p;
+        return SettleSlime(p, d);
 
     float bridged[4] = { 0.0, 0.0, 0.0, 0.0 };
     [unroll] for (int k = 0; k < 4; k++)
@@ -410,7 +446,7 @@ float3 DeformSlime(float3 p, float3 n, SlimeInstance d, bool detailed, out float
     }
 
     merged = float4(bridged[0], bridged[1], bridged[2], bridged[3]);
-    return p;
+    return SettleSlime(p, d);
 }
 
 // For shadows and depth, where nobody sees the exact normal.

@@ -83,8 +83,8 @@ namespace Slimes
         {
             best = default;
             best.Distance = range;
-            // Walls hide slimes.
-            if (Physics.Raycast(ray, out RaycastHit blocker, range, world.Obstacles, QueryTriggerInteraction.Ignore))
+            // Walls hide slimes. Players are on the layer Ignore Raycast, or looking down would hit the own body.
+            if (Physics.Raycast(ray, out RaycastHit blocker, range, world.Obstacles & Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
                 best.Distance = blocker.distance;
             }

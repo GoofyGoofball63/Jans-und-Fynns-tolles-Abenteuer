@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
@@ -30,6 +31,53 @@ namespace Slimes.Tests
             Assert.That(large.Properties.Firmness, Is.InRange(0.1f, 0.4f));
             Assert.That(large.IsMerged, Is.True);
             Assert.That(CountOf(SlimeImpactKind.Merged, large), Is.EqualTo(1));
+        }
+
+        /// <summary>The foot follows an edge or a bump, and becomes level again on level ground.</summary>
+        [UnityTest]
+        public IEnumerator TheFootFollowsTheGround()
+        {
+            Box(new Vector3(-1f, 0.25f, 0f), new Vector3(2f, 0.5f, 2f));
+            SlimeBody onEdge = Spawn(new Vector3(-0.15f, 0.55f, 0f));
+            SlimeBody level = Spawn(new Vector3(4f, 0.05f, 0f));
+            onEdge.Merges = level.Merges = false;
+
+            yield return Run(2f);
+
+            Assert.That(onEdge.IsGrounded, Is.True);
+            Assert.That(GroundAt(onEdge, "GroundOuter0").x, Is.LessThan(-0.25f), "does not hang over the edge");
+            Assert.That(GroundAt(onEdge, "GroundOuter1").x, Is.EqualTo(0f).Within(0.02f), "the other side lies on the box");
+            Assert.That(GroundAt(level, "GroundMiddle").magnitude, Is.LessThan(0.001f));
+
+            onEdge.Teleport(new Vector3(2f, 0.05f, 2f));
+            yield return Run(1.5f);
+            Assert.That(GroundAt(onEdge, "GroundOuter0").x, Is.EqualTo(0f).Within(0.01f));
+        }
+
+        /// <summary>A concave mesh stops and dents a slime like a box does, also where it is hollow.</summary>
+        [UnityTest]
+        public IEnumerator ConcaveMeshesPressAgainstSlimes()
+        {
+            GameObject wall = Box(new Vector3(1.5f, 1f, 0f), new Vector3(1f, 2f, 4f));
+            Mesh shape = wall.GetComponent<MeshFilter>().sharedMesh;
+            Object.Destroy(wall.GetComponent<Collider>());
+            yield return NextFrame();
+            wall.AddComponent<MeshCollider>().sharedMesh = shape;
+            SlimeBody slime = Spawn(Vector3.zero);
+            slime.Merges = false;
+            yield return Run(0.3f);
+
+            slime.Launch(Vector3.right * 4f);
+            yield return Run(2f);
+
+            Assert.That(slime.transform.position.x, Is.InRange(0f, 0.75f), "sinks into the wall");
+        }
+
+        /// <summary>Reads what the shader gets to know about the ground.</summary>
+        private Vector4 GroundAt(SlimeBody slime, string field)
+        {
+            object instance = typeof(SlimeWorld).GetMethod("GetInstance", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(World, new object[] { World.Bodies.ToList().IndexOf(slime) });
+            return (Unity.Mathematics.float4)instance.GetType().GetField(field).GetValue(instance);
         }
 
         /// <summary>The volume stays the same in every single frame of a merge.</summary>

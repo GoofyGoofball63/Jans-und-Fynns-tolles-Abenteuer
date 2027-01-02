@@ -56,6 +56,59 @@ namespace Slimes.Tests
             yield return null;
         }
 
+        /// <summary>A wall gets dirty where a slime hits it. The smear belongs to the wall and dries.</summary>
+        [UnityTest]
+        public IEnumerator HitWallGetsSmearedAndDries()
+        {
+            var smears = World.GetComponentInChildren<SlimeSmears>();
+            Film.SetSurfaces(new[] { Floor.GetComponent<MeshFilter>() });
+            GameObject wall = Box(new Vector3(0f, 1.5f, 2f), new Vector3(4f, 3f, 0.2f));
+            // Otherwise physics finds the new box at the origin for one more step.
+            Physics.SyncTransforms();
+            SlimeBody slime = Spawn(Vector3.up * 0.5f);
+            yield return Run(0.5f);
+            Assert.That(smears.Count, Is.Zero, "smears without a touch");
+
+            slime.Launch(new Vector3(0f, 3f, 7f));
+            yield return Until(() => smears.Count > 0, 2f, "smear on the wall");
+
+            Object.Destroy(slime.gameObject);
+            yield return Run(1f);
+            int count = smears.Count;
+            Assert.That(count, Is.InRange(1, 12));
+            yield return Run(15f);
+            Assert.That(smears.Count, Is.Zero, "does not dry");
+
+            smears.Add(wall.GetComponent<Collider>(), new Vector3(0f, 1f, 1.9f), Vector3.back, 0.3f, Color.green);
+            Object.Destroy(wall);
+            yield return Run(0.1f);
+            Assert.That(smears.Count, Is.Zero, "remembers a destroyed wall");
+        }
+
+        /// <summary>Touching the same place keeps one smear wet. Many places are limited, and objects without a mesh stay clean.</summary>
+        [UnityTest]
+        public IEnumerator SmearsDoNotPileUp()
+        {
+            var smears = World.GetComponentInChildren<SlimeSmears>();
+            var wall = Box(new Vector3(0f, 1.5f, 2f), new Vector3(400f, 3f, 0.2f)).GetComponent<Collider>();
+            for (var i = 0; i < 20; i++)
+            {
+                smears.Add(wall, new Vector3(0f, 1f, 1.9f), Vector3.back, 0.3f, Color.green);
+            }
+
+            Assert.That(smears.Count, Is.EqualTo(1));
+            for (var i = 0; i < 300; i++)
+            {
+                smears.Add(wall, new Vector3(i * 0.5f - 75f, 1f, 1.9f), Vector3.back, 0.3f, Color.green);
+            }
+
+            int full = smears.Count;
+            Assert.That(full, Is.LessThan(100));
+            smears.Add(new GameObject("Invisible").AddComponent<BoxCollider>(), Vector3.zero, Vector3.up, 0.3f, Color.green);
+            Assert.That(smears.Count, Is.EqualTo(full));
+            yield return Run(0.1f);
+        }
+
         /// <summary>Droplets fly, land and disappear. Their number is limited.</summary>
         [UnityTest]
         public IEnumerator DropletsAreLimitedAndDisappear()

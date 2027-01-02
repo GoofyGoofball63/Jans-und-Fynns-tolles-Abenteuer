@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Slimes
 {
     /// <summary>
-    /// Leaves slime wherever a body touches the floor: under resting slimes, along their way and where
-    /// they take off or land. Splashes on hard impacts and drips while held up. Works for all slimes of a world.
+    /// Leaves slime wherever a body touches something: under resting slimes, along their way, where
+    /// they take off or land, and on walls and objects they hit. Splashes on hard impacts and drips while held up. Works for all slimes of a world.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(30)]
@@ -20,9 +21,16 @@ namespace Slimes
         private const float StrandDripInterval = 0.25f;
         private const float LooseEndDripInterval = 0.12f;
         private const int StrandBeads = 6;
+        // Radius of a smear for a slime of scale 1: after a gentle touch and after a hard hit.
+        private const float TouchRadius = 0.28f;
+        private const float HitRadius = 0.62f;
+        // Steeper surfaces never show the film on the floor.
+        private const float FilmSlope = 0.7f;
 
         [Tooltip("The film on the floor. Without one there are neither puddles nor drops.")]
         [SerializeField] private SlimeFilm _film;
+        [Tooltip("Slime on walls and objects, and on floors without a film. Without it they stay clean.")]
+        [SerializeField] private SlimeSmears _smears;
         [Tooltip("Radius of the film for a resting slime of scale 1. The body itself is about 0.62.")]
         [SerializeField, Min(0f)] private float _radius = 0.66f;
         [Tooltip("Droplets for a hard landing. Runny slime splashes more, firm slime less.")]
@@ -62,6 +70,7 @@ namespace Slimes
         /// <summary>Leaves a trail behind every slime on the ground and lets moving or carried ones drip.</summary>
         private void LateUpdate()
         {
+            SmearContacts();
             if (_film == null)
             {
                 return;
@@ -96,13 +105,26 @@ namespace Slimes
                 }
 
                 bool moved = (position - body.FilmMark.Position).sqrMagnitude > RefreshDistance * RefreshDistance;
-                if ((moved || time >= body.FilmMark.NextRefresh) && OnFilm(body))
+                if (moved || time >= body.FilmMark.NextRefresh)
                 {
+                    bool onFilm = OnFilm(body);
+                    if (!onFilm && (_smears == null || body.Surface != null))
+                    {
+                        continue;
+                    }
+
                     // Spread over several frames, even if all slimes were created at once.
                     body.FilmMark.NextRefresh = time + RefreshInterval * Random.Range(0.7f, 1f);
                     body.FilmMark.Position = position;
                     // Squashed slime is wider, and so is what it leaves behind.
                     float width = 1f / Mathf.Sqrt(Mathf.Clamp(1f + _world.GetInstance(i).Middle.w, 0.4f, 1.5f));
+                    if (!onFilm)
+                    {
+                        // For example the seat of a bench.
+                        _smears.Add(body.Ground, position, Vector3.up, _radius * width * core.Scale, body.Palette.Body);
+                        continue;
+                    }
+
                     SlimeFilm film = FilmOf(body);
                     film.Cover(position, _radius * width * core.Scale, 1f, body.Palette.Body);
                     if (film != _film)
@@ -111,6 +133,25 @@ namespace Slimes
                     }
                 }
             }
+        }
+
+        /// <summary>Leaves slime on walls and objects. The harder the hit, the larger the smear.</summary>
+        private void SmearContacts()
+        {
+            List<SlimeContact> contacts = _world.Contacts;
+            for (var i = 0; i < contacts.Count && _smears != null; i++)
+            {
+                SlimeContact contact = contacts[i];
+                if (contact.Body == null || contact.Other == null || (contact.Normal.y > FilmSlope && _film != null && _film.Holds(contact.Other)))
+                {
+                    continue;
+                }
+
+                float strength = Mathf.InverseLerp(MinSplashSpeed * 0.5f, FullSplashSpeed, contact.Speed);
+                _smears.Add(contact.Other, contact.Point, contact.Normal, Mathf.Lerp(TouchRadius, HitRadius, strength) * contact.Body.Scale, contact.Body.Palette.Body);
+            }
+
+            contacts.Clear();
         }
 
         /// <summary>

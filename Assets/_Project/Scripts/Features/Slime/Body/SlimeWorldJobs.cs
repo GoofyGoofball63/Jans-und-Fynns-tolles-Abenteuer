@@ -425,6 +425,8 @@ namespace Slimes
         private const float MeltedAt = 0.1f;
         private const float GrabFrequency = 3.1f;
         private const float GrabDamping = 0.13f;
+        // The gel takes a moment to settle into a new shape of the ground.
+        private const float GroundFlowRate = 12f;
         private const float StrandDrawRate = 16f;
         private const float StrandFillRate = 7f;
         // The loose end of a torn half: how quickly it returns, and its length once nothing is left of it.
@@ -470,6 +472,7 @@ namespace Slimes
                 visual.Sag = SagOf(in core);
                 visual.Solver.Reset(visual.Sag + Faces[index].Squash);
                 visual.PendingTime = 0f;
+                visual.Ground = visual.GroundKnown ? visual.GroundTarget : default;
                 // Other cameras may still see it: at rest and without contacts, but in its colours.
                 var still = new SlimeInstance();
                 WritePose(ref still, in visual, Faces[index], Low, toLocal, core.Scale);
@@ -554,6 +557,8 @@ namespace Slimes
             visual.Sag = math.lerp(visual.Sag, sag, 1f - math.exp(-DeltaTime * (resting ? 1.6f : 9f)));
             float air = core.Grounded || core.Pressure > 0.02f ? 0f : 1f;
             visual.Airborne = math.lerp(visual.Airborne, air, 1f - math.exp(-DeltaTime * (air > 0f ? 9f : 26f)));
+            SlimeGround ground = visual.GroundKnown ? visual.GroundTarget : default;
+            visual.Ground = SlimeGround.Lerp(visual.Ground, ground, 1f - math.exp(-GroundFlowRate * DeltaTime));
             PullOut(ref visual);
             FollowWork(ref visual);
             FollowStrand(ref visual);
@@ -700,6 +705,11 @@ namespace Slimes
             instance.Work = new float4(visual.WorkAxis, visual.Work.Value);
             instance.Lobes = visual.Lobes;
             instance.Strand = visual.Strand;
+            instance.GroundInner0 = visual.Ground.Inner0;
+            instance.GroundInner1 = visual.Ground.Inner1;
+            instance.GroundOuter0 = visual.Ground.Outer0;
+            instance.GroundOuter1 = visual.Ground.Outer1;
+            instance.GroundMiddle = visual.Ground.Middle;
         }
 
         /// <summary>Writes the closest contacts, so the shader can flatten the gel there or join it with the neighbour.</summary>
