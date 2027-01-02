@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f928dcdda1f4f44a9e514caa4e50ed8, type: 3}
+  m_Name: MapQualityProfile
+  m_EditorClassIdentifier: Assembly-CSharp::Laboratory.MapQualityProfile
+  _automatic:
+    _grassDensity: 0.75
+    _grassDistance: 55
+    _windDistance: 40
+    _modelDistance: 1
+    _textureReduction: 0
+    _pressedSpots: 24
+  _high:
+    _grassDensity: 1
+    _grassDistance: 90
+    _windDistance: 80
+    _modelDistance: 1.8
+    _textureReduction: 0
+    _pressedSpots: 32
+  _medium:
+    _grassDensity: 0.5
+    _grassDistance: 40
+    _windDistance: 22
+    _modelDistance: 0.7
+    _textureReduction: 1
+    _pressedSpots: 16
+  _low:
+    _grassDensity: 0.2
+    _grassDistance: 22
+    _windDistance: 0
+    _modelDistance: 0.4
+    _textureReduction: 2
+    _pressedSpots: 8
