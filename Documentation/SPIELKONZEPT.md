@@ -1,6 +1,6 @@
 # Spielkonzept
 
-> Arbeitstitel: TBD · Stand: 27.12.2026
+> Arbeitstitel: TBD · Stand: 02.01.2027
 >
 > Alles ohne Kennzeichnung ist festgelegt. **Vorschlag** heißt: Idee, noch nicht entschieden. Offene Punkte stehen gesammelt am Ende.
 
@@ -12,7 +12,9 @@ Ein Incremental Game in der Ego-Perspektive: Du betreibst eine Slime-Farm, produ
 |---|---|
 | Genre | Incremental / Farm-Simulation |
 | Perspektive | First Person |
-| Spieler | Vorerst nur Singleplayer |
+| Spieler | Vorerst nur Singleplayer, Koop mit Freunden ist für später vorgesehen |
+| Spielfigur | Ein Mensch. Wegen des späteren Koops braucht er ein sichtbares Aussehen |
+| Ort | Ein riesiges, verlassenes Labor |
 | Plattform | Windows, möglicher Steam-Release |
 | Spielende | Endlos mit Prestige (Details offen) |
 | Speichern | Ja, aber kein Fortschritt bei geschlossenem Spiel |
@@ -55,13 +57,45 @@ Im Zweifel entscheiden wir uns für das, was diese Punkte stärkt.
 | EP | Gibt es für das Produzieren von Slimes, erhöhen das Spielerlevel |
 | Spielerlevel | Macht neue Forschung verfügbar |
 | Geld | Kauft Upgrades und bezahlt Forschung |
-| Upgrades | Verbessern die Farm und automatisieren Arbeitsschritte |
+| Upgrades | Verbessern die Farm und automatisieren Arbeitsschritte, auch Förderbänder und Maschinen selbst |
 | Forschung | Schaltet bessere Slimes frei, braucht das passende Spielerlevel und kostet Geld |
 | Prestige | Setzt zurück und gibt dauerhafte Boni (Details offen) |
 
-**Vorschlag für die Automatisierung:** Der Spieler macht jede Arbeit zuerst selbst und kann sie später automatisieren, etwa mit Fütterungsanlagen, Förderbändern und einer Verkaufsmaschine. Die Maschinen bewegen Slimes sichtbar und physikalisch, damit auch das Zuschauen Spaß macht.
+## Automatisierung (nach der Demo)
+
+Am Anfang macht der Spieler alles von Hand. Später übernimmt die Fabrik, bis im Late Game Millionen oder Milliarden von Slimes entstehen. Vorbild ist Satisfactory, aber kompakter und passend zum Slime-Spiel.
+
+- **Förderbänder** verbinden Lager und Maschinen und lassen sich verbessern.
+- **Maschinen** stellen Slimes her und bearbeiten sie. Auch sie lassen sich verbessern.
+- **Lebende Slimes** bekommen Aufgaben, zum Beispiel ein bestimmtes Material in der Mine abzubauen. Sie bringen es in ein Lager.
+- **Lager** sind die Verbindung: Slimes oder Spieler füllen sie, ein Förderband holt das Material zur Verarbeitung ab.
+- **Höfe** lassen sich später nach oben oder unten ausbauen. So gibt es mehr Platz auf derselben Fläche.
+
+Der Platz dafür ist in der Umgebung schon vorgesehen, siehe [LABORATORY.md](SYSTEMS/LABORATORY.md).
+
+**Vorschlag für riesige Mengen:** Auf den Bändern liegen weiterhin sichtbare, wabbelnde Slimes, aber im Late Game steht jeder davon für viele. Die echte Menge wird nur gerechnet. Ein Band mit zwei Slimes pro Sekunde bräuchte sonst für eine Milliarde fast 16 Jahre. Mehr Menge kommt dann durch bessere Bänder und Maschinen, nicht durch endlos mehr Fläche.
+
+**Vorschlag zum Zuschauen:** Die Maschinen bewegen Slimes sichtbar und physikalisch, damit auch das Zuschauen Spaß macht.
+
+## Das Labor
+
+- Der Spieler beginnt in einem kleinen, verlassenen Teil. Das Labor stellt sich nach und nach als riesig und hoch technologisch heraus.
+- Neue Bereiche werden erst im Lauf des Spiels entdeckt und freigeschaltet.
+- Früher war hier ein anderer Forscher. Er ist nicht mehr da, seine Spuren sind es schon.
+- Das Labor lässt sich später verbessern, ausbauen und farblich umgestalten.
+- Außerhalb des Labors gibt es Natur, etwa Höhlen mit neuen Rohstoffen.
+- Slimes kommen nicht in freier Wildbahn vor. Es gibt nur solche, die der Spieler oder seine Fabrik herstellt.
+- In der Demo sind Stärke und Rasierschaum unendlich vorhanden. Danach leert sich das Lager, und man muss selbst für Nachschub sorgen: erst mühsam von Hand, später automatisch.
+
+**In der Demo:** Slimes von Hand herstellen und verkaufen, Erfahrung sammeln, erste Forschung für weitere Slimes und Fähigkeiten (bessere Qualität, mehr Tempo, mehr Glück), Farben und Materialien, vielleicht erste Werkzeuge.
+
+**Ende der Demo:** Die Demo ist zugleich das Tutorial. Der Spieler richtet das Innere des Labors her, bis alles sauber ist und Fenster und Einrichtung repariert sind. Dann verschwinden die Bretter vor der Außentür. Öffnet er die Tür, ist die Demo vorbei, und das eigentliche Spiel beginnt.
+
+**Erst nach der Demo:** Labor ausbauen und umfärben, Automatisierung, Fahrzeuge, Forschung an lebenden Slimes, neue Bereiche, Rohstoffe von draußen.
 
 ## Geheimnis der Slimes
+
+Lebende Slimes haben ein Bewusstsein und wissen Dinge. Was man von ihnen erfährt und erforscht, bringt die Geschichte voran.
 
 Mit jedem neuen Slime-Level werden die Slimes schlauer. Der Spieler erfährt dabei nach und nach ihr Geheimnis. Der Ton ist lustig und absurd.
 
@@ -85,6 +119,7 @@ Cute, cartoonig, satisfying, modern, farbenfroh und glänzend (glossy).
 
 - Die Physik muss auch bei extrem vielen Slimes funktionieren.
 - Das Spiel muss performant bleiben.
+- Eine gemeinsame Grafikeinstellung mit Automatic, High, Medium und Low regelt Slimes und Map zusammen.
 - Der Spielstand muss speicherbar sein.
 - Zielplattform ist Windows.
 - Wie viele Slimes gleichzeitig möglich sind, ermitteln wir durch Tests.
@@ -112,4 +147,5 @@ Schritt 3 beginnt erst, wenn sich Schritt 1 gut anfühlt und Schritt 2 funktioni
 - [ ] Was ist das Geheimnis der Slimes?
 - [ ] Wie funktioniert Prestige, und was bleibt dabei erhalten?
 - [ ] Wie genau werden Slimes produziert?
+- [ ] Wird die Fabrik frei im Raster gebaut, oder gibt es feste Plätze für Maschinen?
 - [ ] Auf welcher Hardware soll das Spiel flüssig laufen, und mit wie vielen FPS?

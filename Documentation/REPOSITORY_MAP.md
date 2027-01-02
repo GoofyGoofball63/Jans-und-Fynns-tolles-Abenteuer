@@ -9,7 +9,7 @@ Folders marked *(when needed)* do not exist yet. Create them together with their
 ### `Assets/_Project/`
 All first-party game assets and scripts.
 
-- `Scripts/Core/` *(when needed)*: small shared primitives used by multiple features.
+- `Scripts/Core/`: small shared primitives used by multiple features.
 - `Scripts/Features/`: gameplay systems grouped by feature.
 - `Scripts/UI/` *(when needed)*: presentation and UI-specific behavior.
 - `Scripts/Shared/` *(when needed)*: only genuinely cross-feature shared code; avoid using this as a dumping ground.
@@ -45,5 +45,5 @@ Unity-generated project configuration. Changes can affect every developer; revie
 
 ## Known important entry points
 - Bootstrap/startup: TBD
-- Main gameplay scene: TBD
+- Main gameplay scene: `Assets/_Project/Scenes/Laboratory.unity` (environment, player, wind and graphics quality so far)
 - Test entry points: `Assets/_Project/Tests/Editor/`, run with **Window > General > Test Runner > EditMode**
